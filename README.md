@@ -9,11 +9,11 @@ A token launch radar for [make.fun's token-radar-01 bounty](https://make.fun/bou
 Two fitted models do the work:
 
 - **Conditional value if launched** — a Huber log-log size curve fitted on 105 traded peers, with category offsets shrunk at k=100, a small 7-day growth term, and a ×0.5 sibling haircut for kin-linked rows. Blind tests: leave-one-out typical miss ×3.09, walk-forward ×2.40, against ×5.02 / ×4.83 for a flat multiple.
-- **Launch odds** — a ridge logistic model of whether a snapshot protocol records a token, used as the launch-odds proxy. Terms: log age, unknown age, an age bend after two years, 7-day growth, chain count, category token share, family-token terms, and a yield-bearing-category indicator. Repeated 5×10-fold cross-validation: Brier 0.1663, AUC 0.8318, against age buckets at 0.2121 / 0.6812. Every kept term worsens Brier when dropped; a slug-length placebo does not help.
+- **Launch odds** — a ridge logistic model of whether a snapshot protocol records a token, used as the launch-odds proxy. Terms: log age, unknown age, an age bend after two years, 7-day growth, category/family/chain token shares, family size and token count, and name flags. Repeated 5×10-fold cross-validation: Brier 0.1588, AUC 0.8472, against age buckets at 0.2121 / 0.6812; cohort walk-forward beats buckets at every cutoff. Every kept term group worsens Brier when dropped; a slug-length placebo does not help.
 
 Rank is expected value: modelled odds × implied value if launched. The conditional value stays visible in its own column and in `implied_if_launched_usd`; `implied_value_usd` carries the expected value so rank 1 is the most valuable row.
 
-Farm verdicts are wage tests, not positivity tests. At the default $5,000 deposit held 12 weeks, with a 7.5% community share, 5% T-bill rate, per-action gas, and net carry, only **11 of 198** rows clear the $25/hour hurdle (0 ROBUST, 11 FARM, 34 THIN, 153 SKIP). A capped $25,000 route deploys $22,367 across five rows for an expected $540.30 over 14.24 hours ($37.94/hour); $2,633 stays unallocated because the next capped ticket fails the hurdle. Each row carries a 10-step, dated farm plan with cost and time per step. No points program is claimed: the snapshot records none.
+Farm verdicts are wage tests, not positivity tests. At the default $5,000 deposit held 12 weeks, with a 7.5% community share, 5% T-bill rate, per-action gas, and net carry, only **12 of 198** rows clear the $25/hour hurdle (0 ROBUST, 12 FARM, 34 THIN, 152 SKIP). A capped $25,000 route deploys $21,863 across five rows for an expected $527.29 over 14.07 hours ($37.48/hour); $3,137 stays unallocated because the next capped ticket fails the hurdle. Each row carries a named, 10-step, dated farm plan with cost and time per step. No points program is claimed: the snapshot records none.
 
 All 758 snapshot protocols are accounted for: 198 ranked + 416 already trading + 144 set aside, with set-aside reasons and the largest exclusions named in the dashboard.
 
@@ -29,6 +29,6 @@ That writes `out/board.json`, `out/data.js`, `out/dashboard/`, `out/screenshots/
 
 ## Status
 
-Model `radar-8` (`lib/model.ts`, documented in `MODEL.md`): board N=198 (40 watchlist + 20 above-floor off-list + 138 early). Screenshots: evidence-first cover at 1200×1200, board, SyncSwap detail, and FARM-filtered board at 1440×900.
+Model `radar-9` (`lib/model.ts`, documented in `MODEL.md`): board N=198 (40 watchlist + 20 above-floor off-list + 138 early). Screenshots: evidence-first cover at 1200×1200, board, SyncSwap detail, and FARM-filtered board at 1440×900.
 
 Referral code: `e1r32wxx`

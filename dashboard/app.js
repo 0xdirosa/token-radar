@@ -1,4 +1,4 @@
-// Token Radar dashboard (radar-8). Reads window.RADAR beside this page; no
+// Token Radar dashboard (radar-9). Reads window.RADAR beside this page; no
 // network. Evidence-first cover; what-if repricing matches the server formula.
 (function(){'use strict';
 var D=window.RADAR,app=document.getElementById('main'),live=document.getElementById('live'),dlg=document.getElementById('dlg');
@@ -65,21 +65,29 @@ function header(){var v=[['cover','Cover'],['board','Board'],['live','Live token
 function cover(){var V=D.validation,O=D.odds,A=D.accounting,c=counts(),R=D.farm_route,worth=c.ROBUST+c.FARM;
  var top=D.rows.slice(0,10).map(function(r){var f=r.farm.sizes[1];
   return'<tr data-slug="'+esc(r.slug)+'" tabindex="0"><td class="num">#'+r.rank+'</td><td class="name"><b>'+esc(r.name)+'</b><span>'+esc(r.category||'Other')+esc(flags(r))+'</span></td><td class="num">'+odds(r.launch_odds)+'</td><td class="num">'+usd(r.implied_if_launched_usd)+'</td><td class="num"><b>'+usd(r.implied_value_usd)+'</b></td><td class="num">'+usd2(f.net_per_hour_usd)+'/h</td><td>'+fmtV(f.verdict)+'</td></tr>';}).join('');
+ var abl=function(name){return V.ablation.filter(function(a){return a.variant===name;})[0];};
  var valueRows=[['Flat multiple',V.flat.loo.median_miss_x,V.flat.loo.within_3x_pct,V.flat.walk_forward_mean_median_miss_x],
-  ['Curve only',3.18,47.62,2.38],['Curve + growth',3.12,48.57,2.40],['Curve + category',3.22,47.62,2.38],
-  ['Final: curve + category + growth',V.loo.median_miss_x,V.loo.within_3x_pct,V.walk_forward.mean_median_miss_x]]
+  ['Curve only',abl('curve-only').loo_median_miss_x,abl('curve-only').loo_within_3x_pct,abl('curve-only').wf_mean_miss_x],
+  ['Curve + growth',abl('curve+growth').loo_median_miss_x,abl('curve+growth').loo_within_3x_pct,abl('curve+growth').wf_mean_miss_x],
+  ['Curve + category',abl('curve+category').loo_median_miss_x,abl('curve+category').loo_within_3x_pct,abl('curve+category').wf_mean_miss_x],
+  ['Final: curve + category + growth',V.loo.median_miss_x,V.loo.within_3x_pct,V.walk_forward.mean_median_miss_x],
+  ['Final on '+V.sensitivity[0].label+' (n='+V.sensitivity[0].n+')',V.sensitivity[0].loo_median_miss_x,V.sensitivity[0].loo_within_3x_pct,V.sensitivity[0].wf_mean_miss_x]]
   .map(function(x,i){return'<tr'+(i===4?' class="final"':'')+'><td>'+x[0]+'</td><td class="num">×'+x[1]+'</td><td class="num">'+x[2]+'%</td><td class="num">×'+x[3]+'</td></tr>';}).join('');
- var pick=['age buckets (baseline)','final logistic model','final − family token terms','final − category token share','final − age bend','final + slug length (placebo)'];
+ var pick=['age buckets (baseline)','final logistic model','final − category token share','final − chain token share','final − family share terms','final − name flags','final + slug length (placebo)'];
  var oddsRows=pick.map(function(name){var a=O.ablation.filter(function(x){return x.variant===name;})[0];
   return'<tr'+(name.indexOf('final logistic')===0?' class="final"':'')+'><td>'+esc(name)+'</td><td class="num">'+a.brier.toFixed(3)+'</td><td class="num">'+a.auc.toFixed(3)+'</td><td class="num">'+a.accuracy_pct+'%</td></tr>';}).join('');
  var routeRows=R.rows.map(function(r){return'<tr><td><b>'+esc(r.name)+'</b></td><td class="num">'+'$'+r.deposit_usd.toLocaleString('en-US')+'</td><td class="num">'+usd2(r.expected_net_usd)+'</td><td class="num">'+usd2(r.net_per_hour_usd)+'/h</td></tr>';}).join('');
  var aside=D.set_aside_top.slice(0,5).map(function(r){return'<li><b>'+esc(r.name)+'</b> '+usd(r.tvl_usd)+' — '+esc(r.reason)+'</li>';}).join('');
  var placebo=O.ablation[O.ablation.length-1];
+ var never=D.rows.filter(function(r){return r.farm.sizes[1].verdict==='SKIP';}).slice(0,4).map(function(r){return r.name+' '+usd2(r.farm.sizes[1].net_per_hour_usd)+'/h';}).join(' · ');
+ var calibMax=Math.max.apply(null,O.calibration.map(function(c){return Math.abs(c.predicted_pct-c.actual_pct);}));
  var checks=[A.ranked+' ranked + '+A.traded+' traded + '+A.set_aside+' set aside = '+A.total,
   'watchlist '+A.watchlist+'/'+A.watchlist+' covered; ranks monotone',
   'odds Brier '+O.cross_validation.brier.toFixed(3)+' beats buckets '+O.bucket_cross_validation.brier.toFixed(3),
   'slug-length placebo rejected ('+placebo.brier.toFixed(3)+')',
   'route deposits sum to $'+R.allocated_usd.toLocaleString('en-US')+' of $'+R.budget_usd.toLocaleString('en-US'),
+  'odds calibration max bin error '+calibMax.toFixed(1)+' pts (out-of-fold)',
+  'never farm at $5K: '+never,
   'row 1: '+odds(D.rows[0].launch_odds)+' × '+usd(D.rows[0].implied_if_launched_usd)+' ≈ '+usd(D.rows[0].implied_value_usd)];
  return'<section class="lede compact"><h1>198 pre-token protocols, ranked by expected launch value</h1>'
  +'<p>Conditional value from a Huber log-log curve on '+V.fit_peers+' traded peers; launch odds from a fitted logistic model, not age buckets. Rank = odds × value if launched. Farm verdicts must clear a <b>$25/hour wage hurdle</b> after gas and 12-week carry — only <b>'+worth+' of 198</b> do at $5,000.</p></section>'
@@ -151,8 +159,8 @@ function methodView(){var V=D.validation,O=D.odds;
  +'<section class="panel"><h2>Odds formula</h2><p class="sub">'+esc(O.outcome)+'. Ridge logistic regression (λ='+O.ridge_lambda+'), standardized slopes; intercept '+O.intercept.toFixed(3)+'.</p>'
  +'<table><thead><tr><th>Term</th><th class="num">Coefficient</th></tr></thead><tbody>'+trows+'</tbody></table>'
  +'<dl class="kv mt"><dt>5×10-fold CV</dt><dd>Brier '+O.cross_validation.brier.toFixed(4)+' · AUC '+O.cross_validation.auc.toFixed(4)+'</dd><dt>Age buckets</dt><dd>Brier '+O.bucket_cross_validation.brier.toFixed(4)+' · AUC '+O.bucket_cross_validation.auc.toFixed(4)+'</dd><dt>Base rate</dt><dd>'+O.base_rate_pct+'% record a token</dd></dl>'
- +'<p class="note">TVL is not an odds term: dropping it improved blind Brier once age, category and family were in. TVL still drives conditional value. Category and family aggregates are train-only in every fold, with the row’s own outcome removed.</p></section></div>'
- +'<div class="grid2"><section class="panel"><h2>Value ablation (Huber, 105 peers)</h2><table><thead><tr><th>Variant</th><th class="num">LOO</th><th class="num">In 3×</th><th class="num">ρ</th><th class="num">WF</th><th class="num">WF in 3×</th></tr></thead><tbody>'+arows+'</tbody></table><p class="note">Tenure, breadth and odds multipliers inside conditional value were rejected by the blind test; odds order the board only through expected value.</p></section>'
+ +'<p class="note">TVL is not an odds term: dropping it improved blind Brier once age, category and family were in. TVL still drives conditional value. Category, family and chain aggregates are train-only in every fold, with the row’s own outcome removed. Major-chain dummies were rejected: better in CV, worse in cohort walk-forward.</p></section></div>'
+ +'<div class="grid2"><section class="panel"><h2>Value ablation (Huber, 105 peers)</h2><table><thead><tr><th>Variant</th><th class="num">LOO</th><th class="num">In 3×</th><th class="num">ρ</th><th class="num">WF</th><th class="num">WF in 3×</th></tr></thead><tbody>'+arows+'</tbody></table><p class="note">Tenure, breadth and odds multipliers inside conditional value were rejected by the blind test; odds order the board only through expected value. Sensitivity (same fit, narrower test sets): '+V.sensitivity.map(function(x){return esc(x.label)+' n='+x.n+' LOO ×'+x.loo_median_miss_x+' WF ×'+x.wf_mean_miss_x;}).join(' · ')+'. Headline numbers stay on all 105 peers.</p></section>'
  +'<section class="panel"><h2>Odds drop-one ablation</h2><table><thead><tr><th>Variant</th><th class="num">Brier</th><th class="num">AUC</th><th class="num">Acc.</th></tr></thead><tbody>'+orows+'</tbody></table><p class="note">Every kept term worsens Brier when dropped; slug length does not help.</p></section></div>'
  +'<div class="grid2"><section class="panel"><h2>Odds calibration (out-of-fold)</h2><table><thead><tr><th>Predicted bin</th><th class="num">n</th><th class="num">Predicted</th><th class="num">Actual</th></tr></thead><tbody>'+crows+'</tbody></table></section>'
  +'<section class="panel"><h2>Odds cohort walk-forward</h2><table><thead><tr><th>Cutoff</th><th class="num">Train/test</th><th class="num">Brier</th><th class="num">AUC</th><th class="num">Bucket Brier</th><th class="num">Bucket AUC</th></tr></thead><tbody>'+wrows+'</tbody></table>'
@@ -176,7 +184,7 @@ function detail(r){var f0=r.farm,mk=function(dep){return isDefault()?r.farm.size
  var steps=f0.steps.map(function(s){return'<li><b>'+esc(s.text)+'</b><span class="cost">'+esc(s.cost)+' · '+esc(s.time)+' · $'+s.cost_usd.toFixed(2)+' · '+s.time_min+' min</span></li>';}).join('');
  var sizes=[2500,5000,7500,10000].map(function(dep){var s=mk(dep);return'<tr><td class="num">$'+dep.toLocaleString('en-US')+'</td><td class="num">'+usd2(s.slice_usd)+'</td><td class="num">'+usd2(s.total_cost_usd)+'</td><td class="num">'+usd2(s.net_usd)+'</td><td class="num">'+usd2(s.net_per_hour_usd)+'/h</td><td class="num">'+be(s.breakeven_odds)+'</td><td>'+fmtV(s.verdict)+'</td></tr>';}).join('');
  dlg.innerHTML='<div class="dh"><div><span class="sub">Rank '+r.rank+' of '+D.rows.length+' · rank range '+r.rank_lo+'–'+r.rank_hi+' · '+r.tier+esc(flags(r))+'</span><h2 id="dlg-title">'+esc(r.name)+'</h2><p class="sub">'+esc(r.category||'Other')+' on '+esc((r.chains||[]).join(', ')||'—')+' · TVL '+usd(r.tvl_usd)+' · 7d '+pct(r.change_7d)+' · no token for '+age(r.age_days)+' · launch odds '+odds(r.launch_odds)+'</p></div><button class="close" data-close="1">Close</button></div>'
- +'<section class="dsec"><h3>How '+usd(r.implied_if_launched_usd)+' if launched is built</h3><div class="eq">'
+ +'<div class="detail-grid"><div><section class="dsec"><h3>How '+usd(r.implied_if_launched_usd)+' if launched is built</h3><div class="eq">'
  +'<div><span>Size curve — 10^'+D.fit.a.toFixed(4)+' × (TVL / $100M)^'+D.fit.b.toFixed(4)+'</span><b>'+usd(run1)+'</b></div>'
  +'<div><span>Category offset '+(r.category_offset_log10>=0?'+':'')+r.category_offset_log10.toFixed(4)+' log10 → ×'+r.category_multiplier.toFixed(3)+'</span><b>'+usd(run2)+'</b></div>'
  +'<div><span>7-day growth '+pct(r.change_7d)+' → ×'+r.growth_multiplier.toFixed(3)+'</span><b>'+usd(run3)+'</b></div>'+sibRow
@@ -188,12 +196,12 @@ function detail(r){var f0=r.farm,mk=function(dep){return isDefault()?r.farm.size
  +'<tr class="final"><td>Intercept + terms = logit</td><td class="num">'+r.odds_logit.toFixed(3)+'</td></tr></tbody></table>'
  +'<p class="note">Odds = sigmoid(logit). Model Brier '+D.odds.cross_validation.brier.toFixed(3)+' / AUC '+D.odds.cross_validation.auc.toFixed(3)+' in 5×10-fold CV, against age buckets '+D.odds.bucket_cross_validation.brier.toFixed(3)+' / '+D.odds.bucket_cross_validation.auc.toFixed(3)+'.</p></section>'
  +'<section class="dsec"><h3>Nearest traded comps</h3><table><thead><tr><th>Protocol</th><th class="num">TVL</th><th class="num">Mcap</th><th class="num">Mcap/TVL</th><th class="num">Model says</th><th class="num">Miss</th></tr></thead><tbody>'+comps+'</tbody></table></section>'
- +'<section class="dsec"><h3>Farm plan — $5,000 for 12 weeks '+fmtV(m.verdict)+'</h3><p class="sub">At '+(S.share*100)+'% airdrop share and '+(S.tbill*100)+'% T-bill. FARM must clear $25/hour after gas and net carry.</p><div class="tot">'
+ +'</div><div><section class="dsec farmsec"><h3>'+esc(r.farm.plan_name||'Farm plan')+' — $5,000 for 12 weeks '+fmtV(m.verdict)+'</h3><p class="sub">At '+(S.share*100)+'% airdrop share and '+(S.tbill*100)+'% T-bill. FARM must clear $25/hour after gas and net carry.</p><div class="tot">'
  +'<div><span>Slice if it launches</span><b>'+usd2(m.slice_usd)+'</b></div><div><span>Fees ('+f0.tx_count+' tx × '+usd2(f0.gas_usd_per_tx)+')</span><b>'+usd2(m.fees_usd)+'</b></div><div><span>Net carry</span><b>'+usd2(m.forgone_usd)+'</b></div><div><span>Total cost</span><b>'+usd2(m.total_cost_usd)+'</b></div>'
  +'<div><span>Expected net</span><b>'+usd2(m.net_usd)+'</b></div><div><span>Wage ('+f0.hours+' h)</span><b>'+usd2(m.net_per_hour_usd)+'/h</b></div><div><span>Break-even odds</span><b>'+be(m.breakeven_odds)+'</b></div><div><span>Pays from</span><b>'+paysUsd(paysFrom(r))+'</b></div></div>'
  +'<ol class="steps">'+steps+'</ol>'
  +'<h3 class="mt">Same plan at other sizes</h3><table><thead><tr><th class="num">Deposit</th><th class="num">Slice</th><th class="num">Cost</th><th class="num">Exp. net</th><th class="num">Wage</th><th class="num">Break-even</th><th>Verdict</th></tr></thead><tbody>'+sizes+'</tbody></table>'
- +'<p class="note">Stop rule: TVL below '+usd(f0.stop_tvl_usd)+' (80% of deposit TVL) at week 4 → withdraw half; below '+usd(f0.exit_tvl_usd)+' (50%) → exit. Pays-from clears the $25/hour hurdle, not merely zero.</p></section>';
+ +'<p class="note">Stop rule: TVL below '+usd(f0.stop_tvl_usd)+' (80% of deposit TVL) at week 4 → withdraw half; below '+usd(f0.exit_tvl_usd)+' (50%) → exit. Pays-from clears the $25/hour hurdle, not merely zero.</p></section></div></div>';
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;}
 function csvq(s){s=String(s==null?'':s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 function exportCSV(){var lines=[['rank','name','category','chains','flags','tvl_usd','age_days','launch_odds','implied_if_launched_usd','expected_value_usd','slice_usd','expected_net_usd','net_per_hour_usd','breakeven_odds','pays_from_usd','verdict'].join(',')];

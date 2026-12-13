@@ -1,6 +1,6 @@
-// Token Radar — value model `radar-8` and farm plans (MODEL.md, MODEL v8).
+// Token Radar — value model `radar-9` and farm plans (MODEL.md, MODEL v9).
 //
-// radar-8 keeps the radar-4..7 conditional value fit untouched (same curve,
+// radar-9 keeps the radar-4..7 conditional value fit untouched (same curve,
 // k=100 offsets, growth term, sibling haircut — LOO x3.09 / WF x2.40) and
 // replaces the six age-bucket launch odds with a fitted logistic model of
 // whether a snapshot protocol records a token. The board remains ordered by
@@ -105,7 +105,7 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-/** The `radar-8` assumptions. Fitted numbers (curve, offsets, odds
+/** The `radar-9` assumptions. Fitted numbers (curve, offsets, odds
  *  coefficients) are computed from the snapshot at run time, not here. */
 export interface ModelConstants {
   fit_method: string;
@@ -160,7 +160,7 @@ export const MODEL: ModelConstants = {
   bootstrap_seed: 20261117,
 };
 
-export const MODEL_VERSION = 'radar-8';
+export const MODEL_VERSION = 'radar-9';
 
 /** Live-token protocols the dashboard's Live view carries, by market cap. */
 export const LIVE_ROWS = 24;
@@ -194,6 +194,7 @@ export interface FarmSize {
 }
 
 export interface FarmPlan {
+  plan_name: string;
   deposit_usd: number;
   tx_count: number;
   gas_usd_per_tx: number;
@@ -352,6 +353,7 @@ export interface Validation {
   methods: { method: string; variant: string; loo_median_miss_x: number; loo_within_3x_pct: number; loo_spearman: number; wf_mean_miss_x: number; wf_mean_within_3x_pct: number }[];
   ablation: { variant: string; loo_median_miss_x: number; loo_within_3x_pct: number; loo_spearman: number; wf_mean_miss_x: number; wf_mean_within_3x_pct: number }[];
   bands: { method: string; refits: number; n: number; p25_75_coverage_pct: number; p10_90_coverage_pct: number };
+  sensitivity: { label: string; n: number; loo_median_miss_x: number; loo_within_3x_pct: number; wf_mean_miss_x: number }[];
 }
 
 export interface TenureBucket {
@@ -711,7 +713,7 @@ export const ODDS_BUCKETS: [number, number][] = [
   [1460, Number.POSITIVE_INFINITY],
 ];
 
-type OddsVariant = 'bucket' | 'age' | 'age_growth_chains' | 'category' | 'final' | 'placebo' | 'no_family' | 'no_category' | 'no_age_bend' | 'no_chains' | 'no_growth' | 'no_yield';
+type OddsVariant = 'bucket' | 'age' | 'age_growth_chains' | 'category' | 'final' | 'placebo' | 'no_family' | 'no_category' | 'no_age_bend' | 'no_chains' | 'no_growth' | 'no_yield' | 'no_chain_share' | 'no_family_share' | 'no_name_flags';
 
 const hasTokenRecord = (p: SnapshotProtocol): boolean => p.gecko_id !== null || p.symbol !== null;
 const YIELD_CATEGORY_WORDS = [
@@ -764,14 +766,18 @@ function oddsRawFeatures(
   const catY = new Map<string, number>();
   const famN = new Map<string, number>();
   const famY = new Map<string, number>();
+  const chainN = new Map<string, number>();
+  const chainY = new Map<string, number>();
   for (const p of train) {
     const c = p.category ?? '(null)';
     const f = firstWord(p.name);
     catN.set(c, (catN.get(c) ?? 0) + 1);
     famN.set(f, (famN.get(f) ?? 0) + 1);
+    for (const chain of p.chains) chainN.set(chain, (chainN.get(chain) ?? 0) + 1);
     if (hasTokenRecord(p)) {
       catY.set(c, (catY.get(c) ?? 0) + 1);
       famY.set(f, (famY.get(f) ?? 0) + 1);
+      for (const chain of p.chains) chainY.set(chain, (chainY.get(chain) ?? 0) + 1);
     }
   }
   const trainSet = new Set(train);
@@ -779,10 +785,12 @@ function oddsRawFeatures(
   const names: string[] = ['log age (years)', 'age unknown'];
   if (variant !== 'no_age_bend') names.push('age bend after 2y');
   if (variant !== 'age' && variant !== 'no_growth') names.push('7d growth', '7d missing');
-  if (variant !== 'age' && variant !== 'no_chains') names.push('log chain count');
+  if (variant === 'age_growth_chains') names.push('log chain count');
   if (variant === 'category' || (fullLike && variant !== 'no_category')) names.push('category token share (logit)');
-  if (fullLike && variant !== 'no_family') names.push('family already has token', 'log family size');
-  if (fullLike && variant !== 'no_yield') names.push('yield-bearing category');
+  if (fullLike && variant !== 'no_family') names.push('log family size');
+  if (fullLike && variant !== 'no_chain_share') names.push('chain token share (logit)');
+  if (fullLike && variant !== 'no_family_share') names.push('family token share (logit)', 'log family token count');
+  if (fullLike && variant !== 'no_name_flags') names.push('versioned name', 'wrapped/staked/bridge name', 'name word count');
   if (variant === 'placebo') names.push('slug length (placebo)');
 
   const values = rows.map((p) => {
@@ -793,7 +801,7 @@ function oddsRawFeatures(
     if (variant !== 'age' && variant !== 'no_growth') {
       out.push(clamp(numOr(p.change_7d, 0), m.growth_floor, m.growth_cap) / 100, p.change_7d === null ? 1 : 0);
     }
-    if (variant !== 'age' && variant !== 'no_chains') out.push(Math.log1p(p.chains.length));
+    if (variant === 'age_growth_chains') out.push(Math.log1p(p.chains.length));
     const own = trainSet.has(p) ? 1 : 0;
     const ownY = own === 1 && hasTokenRecord(p) ? 1 : 0;
     if (variant === 'category' || (fullLike && variant !== 'no_category')) {
@@ -807,11 +815,33 @@ function oddsRawFeatures(
       const f = firstWord(p.name);
       const n = (famN.get(f) ?? 0) - own;
       const y = (famY.get(f) ?? 0) - ownY;
-      out.push(y > 0 ? 1 : 0, Math.log1p(Math.max(n, 0)));
+      out.push(Math.log1p(Math.max(n, 0)));
     }
-    if (fullLike && variant !== 'no_yield') {
-      const category = (p.category ?? '').toLowerCase();
-      out.push(YIELD_CATEGORY_WORDS.some((w) => category.includes(w)) ? 1 : 0);
+    if (fullLike && variant !== 'no_chain_share') {
+      // Mean shrunk token share across the row's chains, train-only with the
+      // row's own outcome removed from each chain it sits on.
+      const shares = p.chains.map((chain) => {
+        const n = (chainN.get(chain) ?? 0) - own;
+        const y = (chainY.get(chain) ?? 0) - ownY;
+        const share = (y + 2) / (n + 4);
+        return Math.log(share / (1 - share));
+      });
+      out.push(shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : 0);
+    }
+    if (fullLike && variant !== 'no_family_share') {
+      const f = firstWord(p.name);
+      const n = (famN.get(f) ?? 0) - own;
+      const y = (famY.get(f) ?? 0) - ownY;
+      const share = (y + 1) / (n + 2);
+      out.push(Math.log(share / (1 - share)), Math.log1p(Math.max(y, 0)));
+    }
+    if (fullLike && variant !== 'no_name_flags') {
+      const nm = p.name.toLowerCase();
+      out.push(
+        /\bv\d\b|version/.test(nm) ? 1 : 0,
+        nm.includes('wrapped') || nm.includes('staked') || nm.includes('bridge') ? 1 : 0,
+        p.name.split(' ').length,
+      );
     }
     if (variant === 'placebo') out.push(p.slug.length);
     return out;
@@ -1011,12 +1041,12 @@ export function oddsAnalysis(snapshot: Snapshot, m: ModelConstants = MODEL): Odd
   const variants: { variant: OddsVariant; label: string }[] = [
     { variant: 'bucket', label: 'age buckets (baseline)' },
     { variant: 'final', label: 'final logistic model' },
-    { variant: 'no_family', label: 'final − family token terms' },
     { variant: 'no_category', label: 'final − category token share' },
     { variant: 'no_age_bend', label: 'final − age bend' },
-    { variant: 'no_chains', label: 'final − chain count' },
     { variant: 'no_growth', label: 'final − 7d growth' },
-    { variant: 'no_yield', label: 'final − yield category' },
+    { variant: 'no_chain_share', label: 'final − chain token share' },
+    { variant: 'no_family_share', label: 'final − family share terms' },
+    { variant: 'no_name_flags', label: 'final − name flags' },
     { variant: 'placebo', label: 'final + slug length (placebo)' },
   ];
   const cv = new Map<OddsVariant, { metric: OddsMetric; oof: { p: number; y: number }[] }>();
@@ -1306,6 +1336,29 @@ function flatMetric(peers: SnapshotProtocol[], asOf: string, snapshot: Snapshot,
   };
 }
 
+/** Sensitivity of the final value model on narrower peer subsets. The fit
+ *  itself stays on all 105 peers; these rows only show how the same model
+ *  scores where extreme mcap/TVL ratios or old listings are set aside, so
+ *  the headline LOO/WF above remain the honest all-peer numbers. */
+function sensitivityMetric(peers: SnapshotProtocol[], testSet: SnapshotProtocol[], asOf: string, snapshot: Snapshot, m: ModelConstants): { loo: ValidationMetric; wfMean: number } {
+  const preds: number[] = [];
+  const actuals: number[] = [];
+  for (const p of testSet) {
+    const fit = fitModel(peers.filter((q) => q.slug !== p.slug), FINAL_OPTIONS, m);
+    preds.push(predictValue(fit, p, asOf, FINAL_OPTIONS, launchOdds(snapshot, asOf, p), m));
+    actuals.push(p.mcap_usd!);
+  }
+  const wfMedians: number[] = [];
+  for (const cutoff of WF_CUTOFFS) {
+    const train = peers.filter((p) => p.listed_at !== null && p.listed_at < cutoff);
+    const test = testSet.filter((p) => p.listed_at !== null && p.listed_at >= cutoff);
+    if (train.length === 0 || test.length === 0) continue;
+    const fit = fitModel(train, FINAL_OPTIONS, m);
+    wfMedians.push(missStats(test.map((p) => predictValue(fit, p, asOf, FINAL_OPTIONS, launchOdds(snapshot, asOf, p), m)), test.map((p) => p.mcap_usd!)).median_miss_x);
+  }
+  return { loo: missStats(preds, actuals), wfMean: round2(wfMedians.reduce((a, b) => a + b, 0) / wfMedians.length) };
+}
+
 export function validateModel(snapshot: Snapshot, m: ModelConstants = MODEL): Validation {
   const { peers, excluded } = fitPeers(snapshot, m);
   const looFull = looMetric(peers, snapshot.as_of, snapshot, FINAL_OPTIONS, m);
@@ -1354,6 +1407,15 @@ export function validateModel(snapshot: Snapshot, m: ModelConstants = MODEL): Va
     const w = wfMetric(peers, snapshot.as_of, snapshot, opts, m);
     ablation.push({ variant, loo_median_miss_x: l.median_miss_x, loo_within_3x_pct: l.within_3x_pct, loo_spearman: l.spearman, wf_mean_miss_x: w.mean_median_miss_x, wf_mean_within_3x_pct: w.mean_within_3x_pct });
   }
+  const cleanPeers = peers.filter((p) => { const r = p.mcap_usd! / p.tvl_usd; return r >= 0.02 && r <= 3; });
+  const newestPeers = [...peers].filter((p) => p.listed_at !== null).sort((a, b) => b.listed_at!.localeCompare(a.listed_at!)).slice(0, 55);
+  const sensitivity = [
+    { label: 'clean comps (mcap/TVL 0.02–3)', set: cleanPeers },
+    { label: 'newest 55 peers', set: newestPeers },
+  ].map(({ label, set }) => {
+    const r = sensitivityMetric(peers, set, snapshot.as_of, snapshot, m);
+    return { label, n: set.length, loo_median_miss_x: r.loo.median_miss_x, loo_within_3x_pct: r.loo.within_3x_pct, wf_mean_miss_x: r.wfMean };
+  });
   return {
     fit_peers: peers.length,
     fit_peers_excluded: excluded,
@@ -1370,6 +1432,7 @@ export function validateModel(snapshot: Snapshot, m: ModelConstants = MODEL): Va
       p25_75_coverage_pct: round2((in2575 / peers.length) * 100),
       p10_90_coverage_pct: round2((in1090 / peers.length) * 100),
     },
+    sensitivity,
   };
 }
 
@@ -1559,6 +1622,7 @@ export function farmEconomics(p: SnapshotProtocol, implied: number, impliedP25: 
   const paysDenom = slicePerDollar - forgoneRate;
   const paysFrom = paysDenom > 0 ? round2((txCountFor(p, m) * gas + m.wage_hurdle_usd_per_hour * hours) / paysDenom) : null;
   return {
+    plan_name: planNameFor(p),
     deposit_usd: m.default_deposit_usd,
     tx_count: txCountFor(p, m),
     gas_usd_per_tx: gas,
@@ -1601,6 +1665,28 @@ function bucketFor(p: SnapshotProtocol): 'vault' | 'lending' | 'dex' | 'rwa' | '
   if (c.includes('bridge')) return 'bridge';
   if (c.includes('chain')) return 'chain';
   return 'default';
+}
+
+/** Named plan per category bucket, shown in the detail view. */
+export function planNameFor(p: SnapshotProtocol): string {
+  switch (bucketFor(p)) {
+    case 'vault': return 'Curated vault plan';
+    case 'lending': return 'Lending supply plan';
+    case 'dex': return 'Liquidity pool plan';
+    case 'rwa': return 'RWA hold plan';
+    case 'basis': return 'Basis vault plan';
+    case 'perp': return 'Margin + hedge plan';
+    case 'restake': return 'Restake receipt plan';
+    case 'staking': return 'Staking receipt plan';
+    case 'insurance': return 'Cover policy plan';
+    case 'payments': return 'Payments balance plan';
+    case 'chain': return 'Own-chain activity plan';
+    case 'governance': return 'Governance deposit plan';
+    case 'cedefi': return 'CeDeFi vault plan';
+    case 'stable': return 'Stablecoin mint plan';
+    case 'bridge': return 'Bridge activity plan';
+    default: return 'Deposit-and-hold plan';
+  }
 }
 
 function coreAction(bucket: ReturnType<typeof bucketFor>, p: SnapshotProtocol, chain: string): string {
@@ -1715,7 +1801,7 @@ export function joinStep(step: FarmStep): string {
 /* ------------------------------------------------------------------ */
 
 /** 200 bootstrap refits of the final model; each row's rank range is its
- *  lowest and highest rank across the refits. Ranks are the radar-8 ranks
+ *  lowest and highest rank across the refits. Ranks are the radar-9 ranks
  *  (expected value, odds x implied), not the conditional-implied ranks.
  *  The value band is NOT from the bootstrap — refit-only bands are far
  *  narrower than the blind residuals, so the band comes from the LOO
