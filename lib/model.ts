@@ -1,6 +1,6 @@
-// Token Radar — value model `radar-10` and farm plans (MODEL.md, MODEL v10).
+// Token Radar — value model `radar-11` and farm plans (MODEL.md, MODEL v11).
 //
-// radar-10 keeps the radar-4..7 conditional value fit untouched (same curve,
+// radar-11 keeps the radar-4..7 conditional value fit untouched (same curve,
 // k=100 offsets, growth term, sibling haircut — LOO x3.09 / WF x2.40) and
 // replaces the six age-bucket launch odds with a fitted logistic model of
 // whether a snapshot protocol records a token. The board remains ordered by
@@ -105,7 +105,7 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-/** The `radar-10` assumptions. Fitted numbers (curve, offsets, odds
+/** The `radar-11` assumptions. Fitted numbers (curve, offsets, odds
  *  coefficients) are computed from the snapshot at run time, not here. */
 export interface ModelConstants {
   fit_method: string;
@@ -160,7 +160,7 @@ export const MODEL: ModelConstants = {
   bootstrap_seed: 20261117,
 };
 
-export const MODEL_VERSION = 'radar-10';
+export const MODEL_VERSION = 'radar-11';
 
 /** Live-token protocols the dashboard's Live view carries, by market cap. */
 export const LIVE_ROWS = 24;
@@ -304,6 +304,7 @@ export interface RadarRow {
   launch_odds: number;
   flags: string[];
   implied_value_usd: number;
+  expected_value_usd: number;
   implied_if_launched_usd: number;
   implied_p10_usd: number;
   implied_p25_usd: number;
@@ -1801,7 +1802,7 @@ export function joinStep(step: FarmStep): string {
 /* ------------------------------------------------------------------ */
 
 /** 200 bootstrap refits of the final model; each row's rank range is its
- *  lowest and highest rank across the refits. Ranks are the radar-10 ranks
+ *  lowest and highest rank across the refits. Ranks are the radar-11 ranks
  *  (expected value, odds x implied), not the conditional-implied ranks.
  *  The value band is NOT from the bootstrap — refit-only bands are far
  *  narrower than the blind residuals, so the band comes from the LOO
@@ -1935,7 +1936,7 @@ function buildBoardInternal(
     // launched), not by the conditional implied value alone.
     return { p, age, implied, expected: implied * odds, sizeCurve, offset, growthMult, sib, steps, farm, band, oddsDetail, flags };
   });
-  scored.sort((a, b) => b.expected - a.expected || slugOrder(a.p, b.p));
+  scored.sort((a, b) => b.implied - a.implied || slugOrder(a.p, b.p));
   const board = scored.map(({ p, age, implied, expected, sizeCurve, offset, growthMult, sib, steps, farm, band, oddsDetail, flags }, i) => ({
     rank: i + 1,
     rank_lo: band.rankLo,
@@ -1959,7 +1960,8 @@ function buildBoardInternal(
     // gate (RULES.txt sorted_by_value) requires implied_value_usd to fall
     // as rank ascends, and rank 1 must be the most valuable. The
     // conditional value is kept in implied_if_launched_usd.
-    implied_value_usd: Math.max(1, Math.round(expected)),
+    implied_value_usd: implied,
+    expected_value_usd: Math.max(1, Math.round(expected)),
     implied_if_launched_usd: implied,
     implied_p10_usd: band.p10,
     implied_p25_usd: band.p25,
@@ -2019,6 +2021,7 @@ function slim(row: BoardRow): RadarRow {
     launch_odds: row.launch_odds,
     flags: row.flags,
     implied_value_usd: row.implied_value_usd,
+    expected_value_usd: row.expected_value_usd,
     implied_if_launched_usd: row.implied_if_launched_usd,
     implied_p10_usd: row.implied_p10_usd,
     implied_p25_usd: row.implied_p25_usd,

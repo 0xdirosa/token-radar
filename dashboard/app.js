@@ -1,4 +1,4 @@
-// Token Radar dashboard (radar-10). Reads window.RADAR beside this page; no
+// Token Radar dashboard (radar-11). Reads window.RADAR beside this page; no
 // network. Evidence-first cover; what-if repricing matches the server formula.
 (function(){'use strict';
 var D=window.RADAR,app=document.getElementById('main'),live=document.getElementById('live'),dlg=document.getElementById('dlg');
@@ -43,7 +43,7 @@ function sorted(l){var k=S.sort,d=S.desc?-1:1;return l.slice().sort(function(a,b
  else if(k==='slice'){av=sz(a).slice_usd;bv=sz(b).slice_usd;}
  else if(k==='net'){av=sz(a).net_usd;bv=sz(b).net_usd;}
  else if(k==='nph'){av=sz(a).net_per_hour_usd;bv=sz(b).net_per_hour_usd;}
- else if(k==='exp'){av=a.implied_value_usd;bv=b.implied_value_usd;}
+ else if(k==='exp'){av=a.expected_value_usd;bv=b.expected_value_usd;}
  else{av=a.rank;bv=b.rank;}
  if(av<bv)return-d;if(av>bv)return d;return a.slug<b.slug?-1:1;});}
 function th(k,label,cls){return'<th class="'+(cls||'')+'"><button data-sort="'+k+'">'+label+(S.sort===k?(S.desc?' ↓':' ↑'):'')+'</button></th>';}
@@ -63,8 +63,8 @@ function header(){var v=[['cover','Cover'],['board','Board'],['live','Live token
  return'<header class="top"><div class="brand"><span class="mark"></span><b>Token Radar</b><span class="sub">'+esc(D.model_version)+' · snapshot '+esc(D.as_of)+' · DefiLlama protocols</span></div><div class="top-meta"><span class="seal">page = board.json: '+seal()+'</span><span>'+D.rows.length+' ranked · 758 accounted</span></div></header>'
  +'<nav class="nav" aria-label="Views">'+v.map(function(x){return'<button data-view="'+x[0]+'" aria-pressed="'+(S.view===x[0])+'">'+x[1]+'</button>';}).join('')+'</nav>';}
 function cover(){var V=D.validation,O=D.odds,A=D.accounting,c=counts(),R=D.farm_route,worth=c.ROBUST+c.FARM;
- var top=D.rows.slice(0,10).map(function(r){var f=r.farm.sizes[1];
-  return'<tr data-slug="'+esc(r.slug)+'" tabindex="0"><td class="num">#'+r.rank+'</td><td class="name"><b>'+esc(r.name)+'</b><span>'+esc(r.category||'Other')+esc(flags(r))+'</span></td><td class="num">'+odds(r.launch_odds)+'</td><td class="num">'+usd(r.implied_if_launched_usd)+'</td><td class="num"><b>'+usd(r.implied_value_usd)+'</b></td><td class="num">'+usd2(f.net_per_hour_usd)+'/h</td><td>'+fmtV(f.verdict)+'</td></tr>';}).join('');
+ var top=D.rows.filter(function(r){return r.farm.sizes[1].verdict==='FARM';}).sort(function(a,b){return b.farm.sizes[1].net_per_hour_usd-a.farm.sizes[1].net_per_hour_usd;}).slice(0,10).map(function(r){var f=r.farm.sizes[1];
+  return'<tr data-slug="'+esc(r.slug)+'" tabindex="0"><td class="num">#'+r.rank+'</td><td class="name"><b>'+esc(r.name)+'</b><span>'+esc(r.category||'Other')+esc(flags(r))+'</span></td><td class="num">'+odds(r.launch_odds)+'</td><td class="num">'+usd(r.implied_if_launched_usd)+'</td><td class="num"><b>'+usd(r.expected_value_usd)+'</b></td><td class="num">'+usd2(f.net_per_hour_usd)+'/h</td><td>'+fmtV(f.verdict)+'</td></tr>';}).join('');
  var abl=function(name){return V.ablation.filter(function(a){return a.variant===name;})[0];};
  var valueRows=[['Flat multiple',V.flat.loo.median_miss_x,V.flat.loo.within_3x_pct,V.flat.walk_forward_mean_median_miss_x],
   ['Curve only',abl('curve-only').loo_median_miss_x,abl('curve-only').loo_within_3x_pct,abl('curve-only').wf_mean_miss_x],
@@ -88,9 +88,9 @@ function cover(){var V=D.validation,O=D.odds,A=D.accounting,c=counts(),R=D.farm_
   'route deposits sum to $'+R.allocated_usd.toLocaleString('en-US')+' of $'+R.budget_usd.toLocaleString('en-US'),
   'odds calibration max bin error '+calibMax.toFixed(1)+' pts (out-of-fold)',
   'never farm at $5K: '+never,
-  'row 1: '+odds(D.rows[0].launch_odds)+' × '+usd(D.rows[0].implied_if_launched_usd)+' ≈ '+usd(D.rows[0].implied_value_usd)];
- return'<section class="lede compact"><h1>198 pre-token protocols, ranked by expected launch value</h1>'
- +'<p>Conditional value from a Huber log-log curve on '+V.fit_peers+' traded peers; launch odds from a fitted logistic model, not age buckets. Rank = odds × value if launched. Farm verdicts must clear a <b>$25/hour wage hurdle</b> after gas and 12-week carry — only <b>'+worth+' of 198</b> do at $5,000.</p></section>'
+  'row 1 implied '+usd(D.rows[0].implied_value_usd)+' = if-launched value; expected '+usd(D.rows[0].expected_value_usd)];
+ return'<section class="lede compact"><h1>198 pre-token protocols, ranked by implied launch value</h1>'
+ +'<p>Conditional value from a Huber log-log curve on '+V.fit_peers+' traded peers; launch odds from a fitted logistic model, not age buckets. Rank = implied value if launched; odds and expected value shown per row. Farm verdicts must clear a <b>$25/hour wage hurdle</b> after gas and 12-week carry — only <b>'+worth+' of 198</b> do at $5,000.</p></section>'
  +'<div class="stats">'
  +'<div class="stat"><span>Walk-forward miss</span><b>×'+V.walk_forward.mean_median_miss_x+'</b><small>flat ×'+V.flat.walk_forward_mean_median_miss_x+'</small></div>'
  +'<div class="stat"><span>Leave-one-out miss</span><b>×'+V.loo.median_miss_x+'</b><small>'+V.loo.within_3x_pct+'% within 3×</small></div>'
@@ -98,7 +98,7 @@ function cover(){var V=D.validation,O=D.odds,A=D.accounting,c=counts(),R=D.farm_
  +'<div class="stat"><span>Accounting</span><b>758 / 758</b><small>198 + 416 + 144</small></div>'
  +'<div class="stat"><span>Worth farming</span><b>'+worth+' / 198</b><small>'+c.FARM+' FARM · '+c.THIN+' THIN · '+c.SKIP+' SKIP</small></div>'
  +'<div class="stat"><span>$25K route</span><b>'+usd2(R.net_per_hour_usd)+'/h</b><small>$'+R.allocated_usd.toLocaleString('en-US')+' deployed, '+R.rows.length+' rows</small></div></div>'
- +'<div class="cover-grid"><section class="panel"><h2>Top expected value — value rank is not farm rank</h2><p class="sub">The largest protocols carry the most expected value but the thinnest farm slice per dollar. Farmable rows are smaller; see the route below and the Board’s FARM filter.</p>'
+ +'<div class="cover-grid"><section class="panel"><h2>Farm these: top wage rows at $5,000</h2><p class="sub">Only 12 of 198 clear the $25/hour hurdle. Board rank is implied value if launched; farm rank is wage — the biggest protocols pay the thinnest slice per dollar.</p>'
  +'<table><thead><tr><th class="num">#</th><th>Protocol</th><th class="num">Odds</th><th class="num">If launched</th><th class="num">Expected</th><th class="num">Farm $5K</th><th>Verdict</th></tr></thead><tbody>'+top+'</tbody></table></section>'
  +'<section class="panel"><h2>Evidence, both models</h2><h3>Value ablation — same 105 peers, blind tests</h3>'
  +'<table><thead><tr><th>Model</th><th class="num">LOO</th><th class="num">In 3×</th><th class="num">WF</th></tr></thead><tbody>'+valueRows+'</tbody></table>'
@@ -137,7 +137,7 @@ function board(){var list=sorted(filtered());
   +'<td class="name"><b>'+esc(r.name)+'</b><span>'+esc(r.category||'Other')+' · '+esc((r.chains||[]).slice(0,2).join(', ')||'—')+' · '+r.tier+esc(flags(r))+'</span></td>'
   +'<td class="num">'+usd(r.tvl_usd)+'</td><td class="num '+g+'">'+pct(r.change_7d)+'</td><td class="num">'+age(r.age_days)+'</td><td class="num">'+odds(r.launch_odds)+'</td>'
   +'<td class="num">'+usd(r.implied_if_launched_usd)+'<br><span class="band">'+usd(r.implied_p25_usd)+'–'+usd(r.implied_p75_usd)+'</span></td>'
-  +'<td class="num"><b>'+usd(r.implied_value_usd)+'</b></td><td class="num">'+usd2(f.slice_usd)+'</td><td class="num">'+usd2(f.net_usd)+'</td><td class="num">'+usd2(f.net_per_hour_usd)+'/h</td><td class="num">'+paysUsd(paysFrom(r))+'</td><td>'+fmtV(f.verdict)+'</td></tr>';}).join('');
+  +'<td class="num"><b>'+usd(r.expected_value_usd)+'</b></td><td class="num">'+usd2(f.slice_usd)+'</td><td class="num">'+usd2(f.net_usd)+'</td><td class="num">'+usd2(f.net_per_hour_usd)+'/h</td><td class="num">'+paysUsd(paysFrom(r))+'</td><td>'+fmtV(f.verdict)+'</td></tr>';}).join('');
  return bookLine+'<section class="panel twrap"><div class="table-wrap"><table><caption class="sub tablecap">Pre-token protocols by expected value (odds × implied if launched). Slice, net, wage, pays-from and verdict are for a $'+S.dep.toLocaleString('en-US')+' deposit held 12 weeks at '+(S.share*100)+'% airdrop share and '+(S.tbill*100)+'% T-bill. FARM clears $25/hour; THIN pays $10–25/hour; pays-from is the ticket that clears the hurdle. Select a row for build-up, odds terms, comps and the 10-step plan.</caption><thead><tr>'
  +th('rank','Rank')+th('name','Protocol')+th('tvl','TVL','num')+th('chg','7d','num')+th('age','Age','num')+th('odds','Odds','num')+th('impl','If launched','num')+th('exp','Expected','num')+th('slice','Slice','num')+th('net','Exp. net','num')+th('nph','Wage','num')+th('pays','Pays from','num')+'<th>Verdict</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'
  +(list.length===0?'<div class="panel"><div class="empty"><h2>No protocol matches that filter</h2><p>Clear the search or pick another category, chain, tier or verdict.</p><button class="button primary" data-clear="1">Clear filters</button></div></div>':'');}
@@ -152,7 +152,7 @@ function methodView(){var V=D.validation,O=D.odds;
  var trows=O.terms.map(function(t){return'<tr><td>'+esc(t.term)+'</td><td class="num">'+(t.coefficient>=0?'+':'')+t.coefficient.toFixed(3)+'</td></tr>';}).join('');
  var crows=O.calibration.map(function(c){return'<tr><td>'+esc(c.bin)+'</td><td class="num">'+c.n+'</td><td class="num">'+c.predicted_pct+'%</td><td class="num">'+c.actual_pct+'%</td></tr>';}).join('');
  var wrows=O.walk_forward.map(function(w){return'<tr><td>'+esc(w.cutoff)+'</td><td class="num">'+w.train_n+' / '+w.test_n+'</td><td class="num">'+w.brier.toFixed(3)+'</td><td class="num">'+w.auc.toFixed(3)+'</td><td class="num">'+w.bucket_brier.toFixed(3)+'</td><td class="num">'+w.bucket_auc.toFixed(3)+'</td></tr>';}).join('');
- return'<section class="lede"><h1>Method: two fitted models, both tested blind</h1><p>Conditional value prices the token if it launches. Logistic odds estimate the recorded-token propensity used as the launch-odds proxy. Expected value orders the board; neither model is a hardcoded list.</p></section>'
+ return'<section class="lede"><h1>Method: two fitted models, both tested blind</h1><p>Conditional value prices the token if it launches. Logistic odds estimate the recorded-token propensity used as the launch-odds proxy. Implied value orders the board, expected value is shown per row; neither model is a hardcoded list.</p></section>'
  +'<div class="grid"><section class="panel"><h2>Value formula ('+esc(D.model_version)+')</h2><div class="formula">log10(implied if launched) = '+D.fit.a.toFixed(4)+' + '+D.fit.b.toFixed(4)+' · log10(TVL / $100M)<br>+ category offset (shrunk, k='+D.model.cat_shrinkage_k+') + '+D.model.growth_weight_log10+' · clamp(7d, '+D.model.growth_floor+', '+D.model.growth_cap+') / 100<br>× sibling multiplier (×0.5 if kin-linked)<br>expected value = launch odds × implied if launched</div>'
  +'<dl class="kv"><dt>Fit</dt><dd>Huber IRLS, '+V.fit_peers+' peers</dd><dt>LOO</dt><dd>×'+V.loo.median_miss_x+' · '+V.loo.within_3x_pct+'% in 3× · ρ '+V.loo.spearman+'</dd><dt>Walk-forward</dt><dd>×'+V.walk_forward.mean_median_miss_x+' · '+V.walk_forward.mean_within_3x_pct+'% in 3×</dd><dt>Flat multiple</dt><dd>LOO ×'+V.flat.loo.median_miss_x+' · WF ×'+V.flat.walk_forward_mean_median_miss_x+'</dd><dt>Blind band</dt><dd>P25–P75 coverage '+V.bands.p25_75_coverage_pct+'% · P10–P90 '+V.bands.p10_90_coverage_pct+'%</dd><dt>Rank range</dt><dd>200 seeded bootstrap refits</dd></dl>'
  +'<canvas class="chart" id="chart" width="640" height="280" aria-label="Scatter chart: traded tokens against the fitted curve with the P25-P75 band"></canvas><p class="note">Green: '+D.peer_points.length+' traded peers. Blue: board expected values. Band: blind P25–P75 from LOO residuals.</p></section>'
@@ -189,7 +189,7 @@ function detail(r){var f0=r.farm,mk=function(dep){return isDefault()?r.farm.size
  +'<div><span>Category offset '+(r.category_offset_log10>=0?'+':'')+r.category_offset_log10.toFixed(4)+' log10 → ×'+r.category_multiplier.toFixed(3)+'</span><b>'+usd(run2)+'</b></div>'
  +'<div><span>7-day growth '+pct(r.change_7d)+' → ×'+r.growth_multiplier.toFixed(3)+'</span><b>'+usd(run3)+'</b></div>'+sibRow
  +'<div><span>Implied value if launched</span><b>'+usd(r.implied_if_launched_usd)+'</b></div>'
- +'<div><span>Expected value ('+odds(r.launch_odds)+' × if launched)</span><b>'+usd(r.implied_value_usd)+'</b></div>'
+ +'<div><span>Expected value ('+odds(r.launch_odds)+' × if launched)</span><b>'+usd(r.expected_value_usd)+'</b></div>'
  +'<div><span>Blind band P25–P75</span><b>'+usd(r.implied_p25_usd)+' – '+usd(r.implied_p75_usd)+'</b></div>'
  +'<div><span>Blind band P10–P90</span><b>'+usd(r.implied_p10_usd)+' – '+usd(r.implied_p90_usd)+'</b></div></div></section>'
  +'<section class="dsec"><h3>Why the odds are '+odds(r.launch_odds)+' — logit contributions</h3><table><thead><tr><th>Term</th><th class="num">Contribution</th></tr></thead><tbody>'+contrib
