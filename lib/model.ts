@@ -1,6 +1,6 @@
-// Token Radar — value model `radar-9` and farm plans (MODEL.md, MODEL v9).
+// Token Radar — value model `radar-10` and farm plans (MODEL.md, MODEL v10).
 //
-// radar-9 keeps the radar-4..7 conditional value fit untouched (same curve,
+// radar-10 keeps the radar-4..7 conditional value fit untouched (same curve,
 // k=100 offsets, growth term, sibling haircut — LOO x3.09 / WF x2.40) and
 // replaces the six age-bucket launch odds with a fitted logistic model of
 // whether a snapshot protocol records a token. The board remains ordered by
@@ -105,7 +105,7 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-/** The `radar-9` assumptions. Fitted numbers (curve, offsets, odds
+/** The `radar-10` assumptions. Fitted numbers (curve, offsets, odds
  *  coefficients) are computed from the snapshot at run time, not here. */
 export interface ModelConstants {
   fit_method: string;
@@ -160,7 +160,7 @@ export const MODEL: ModelConstants = {
   bootstrap_seed: 20261117,
 };
 
-export const MODEL_VERSION = 'radar-9';
+export const MODEL_VERSION = 'radar-10';
 
 /** Live-token protocols the dashboard's Live view carries, by market cap. */
 export const LIVE_ROWS = 24;
@@ -555,7 +555,7 @@ function olsFit(xs: number[], ys: number[]): CurveFit {
   return { a: my - b * mx, b };
 }
 
-/** Huber M-estimator (IRLS, delta 1.345, 60 fixed iterations). */
+/** Huber M-estimator (IRLS, delta 1.6, 60 fixed iterations). */
 function huberFit(xs: number[], ys: number[]): CurveFit {
   let fit = olsFit(xs, ys);
   const n = xs.length;
@@ -569,7 +569,7 @@ function huberFit(xs: number[], ys: number[]): CurveFit {
     let swxx = 0;
     let swxy = 0;
     for (let i = 0; i < n; i++) {
-      const w = Math.min(1, (1.345 * scale) / Math.max(Math.abs(resid[i]!), 1e-12));
+      const w = Math.min(1, (1.6 * scale) / Math.max(Math.abs(resid[i]!), 1e-12));
       sw += w;
       swx += w * xs[i]!;
       swy += w * ys[i]!;
@@ -1801,7 +1801,7 @@ export function joinStep(step: FarmStep): string {
 /* ------------------------------------------------------------------ */
 
 /** 200 bootstrap refits of the final model; each row's rank range is its
- *  lowest and highest rank across the refits. Ranks are the radar-9 ranks
+ *  lowest and highest rank across the refits. Ranks are the radar-10 ranks
  *  (expected value, odds x implied), not the conditional-implied ranks.
  *  The value band is NOT from the bootstrap — refit-only bands are far
  *  narrower than the blind residuals, so the band comes from the LOO

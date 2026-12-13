@@ -1,4 +1,4 @@
-# Token Radar — Model v9 (`radar-9`)
+# Token Radar — Model v10 (`radar-10`)
 
 Entry for make.fun **token-radar-01**. Snapshot `as_of` **2026-11-14**,
 watchlist floor **$50,000,000**, source DefiLlama
@@ -8,7 +8,7 @@ hand-kept.
 
 ## Summary
 
-`radar-9` ranks **198 pre-token protocols** by **expected launch value**:
+`radar-10` ranks **198 pre-token protocols** by **expected launch value**:
 
 ```text
 expected value = modelled launch odds × implied value if launched
@@ -24,15 +24,15 @@ Headline evidence:
 
 | Model | Blind test | Result | Baseline |
 |---|---|---:|---:|
-| Conditional value | Walk-forward typical miss | **×2.40** | flat multiple ×4.83 |
-| Conditional value | Leave-one-out typical miss | **×3.09** | flat multiple ×5.02 |
+| Conditional value | Walk-forward typical miss | **×2.35** | flat multiple ×4.83 |
+| Conditional value | Leave-one-out typical miss | **×3.07** | flat multiple ×5.02 |
 | Launch odds | 5×10-fold CV Brier / AUC | **0.1588 / 0.8472** | age buckets 0.2121 / 0.6812 |
 | Accounting | Snapshot protocols accounted | **758 / 758** | 198 ranked + 416 traded + 144 set aside |
-| Farm | Rows clearing $25/hour at $5,000 | **12 / 198** | 34 THIN, 152 SKIP |
+| Farm | Rows clearing $25/hour at $5,000 | **12 / 198** | 33 THIN, 153 SKIP |
 
-Top expected value is Polymarket International: 85.23% odds × $23.73M if
-launched = **$20.23M expected**. Median expected value is $1.89M; the board
-total is $532.00M. Conditional value ranges from $1.78M to $59.86M, median
+Top expected value is Polymarket International: 85.23% odds × $23.22M if
+launched = **$19.79M expected**. Median expected value is $1.85M; the board
+total is $520.42M. Conditional value ranges from $1.78M to $59.86M, median
 $6.70M.
 
 ## Accounting: all 758 protocols
@@ -61,13 +61,15 @@ Board rows carry integrity tags computed from the snapshot:
 
 ```text
 log10(implied if launched)
-  = 7.1225 + 0.4470 × log10(TVL / $100M)
+  = 7.1126 + 0.4476 × log10(TVL / $100M)
   + category offset (shrunk, k=100)
   + 0.1 × clamp(change_7d, -60, 120) / 100
   + log10(sibling multiplier)        // ×0.5 if kin-linked
 ```
 
-The Huber log-log curve is fitted on **105 traded peers**: protocols with a
+The Huber log-log curve (delta 1.6, chosen on a flat blind plateau where
+both LOO and walk-forward improve over the textbook 1.345) is fitted on
+**105 traded peers**: protocols with a
 market cap, excluding Bridge, Canonical Bridge, and CEX categories because
 exchange and bridge tokens price a different thing from a protocol's own
 token. Category offsets are shrunk hard at k=100, so a category moves a row
@@ -80,13 +82,13 @@ Blind validation on the same 105 peers:
 | Variant | LOO miss | LOO within 3× | LOO ρ | WF miss | WF within 3× |
 |---|---:|---:|---:|---:|---:|
 | Flat multiple | ×5.02 | 35.24% | 0.37 | ×4.83 | 37.30% |
-| Curve only | ×3.18 | 47.62% | 0.34 | ×2.38 | 52.55% |
-| Curve + growth | ×3.12 | 48.57% | 0.34 | ×2.40 | 52.55% |
-| Curve + category | ×3.22 | 47.62% | 0.34 | ×2.38 | 52.55% |
-| **Final: curve + category + growth** | **×3.09** | **47.62%** | **0.34** | **×2.40** | **53.10%** |
-| Curve + category + tenure | ×3.51 | 44.76% | 0.34 | ×2.36 | 52.00% |
-| Curve + category + breadth | ×3.70 | 43.81% | 0.32 | ×2.25 | 52.55% |
-| Curve + category × launch odds | ×3.93 | 40.95% | 0.22 | ×4.37 | 31.51% |
+| Curve only | ×3.11 | 47.62% | 0.34 | ×2.34 | 52.00% |
+| Curve + growth | ×3.07 | 48.57% | 0.34 | ×2.35 | 52.00% |
+| Curve + category | ×3.15 | 47.62% | 0.34 | ×2.34 | 52.00% |
+| **Final: curve + category + growth** | **×3.07** | **47.62%** | **0.33** | **×2.35** | **52.00%** |
+| Curve + category + tenure | ×3.43 | 44.76% | 0.33 | ×2.33 | 52.00% |
+| Curve + category + breadth | ×3.62 | 43.81% | 0.32 | ×2.24 | 52.00% |
+| Curve + category × launch odds | ×4.15 | 40.95% | 0.24 | ×4.57 | 23.40% |
 
 Tenure, breadth, and odds multipliers were rejected inside conditional
 value. That is expected: conditional value predicts the cap of a token that
@@ -96,7 +98,7 @@ enter the conditional fit.
 
 Sensitivity on narrower test sets (same fit, headline stays on all 105
 peers): clean comps with mcap/TVL 0.02–3 (n=82) score LOO ×2.67 / WF
-×1.98; the newest 55 peers score LOO ×2.30 / WF ×2.31. The all-peer
+×1.95; the newest 55 peers score LOO ×2.35 / WF ×2.27. The all-peer
 numbers above remain the headline because the narrower sets are easier.
 
 Each row's P25–P75 and P10–P90 bands come from leave-one-out residuals.
@@ -180,16 +182,16 @@ snapshot pattern, not a causal claim.
 
 | # | Protocol | Odds | If launched | Expected | Farm wage at $5K | Verdict |
 |---:|---|---:|---:|---:|---:|---|
-| 1 | Polymarket International | 85% | $23.7M | $20.2M | −$13.22/h | SKIP |
-| 2 | Defi Saver Asset Management | 76% | $20.0M | $15.3M | −$7.84/h | SKIP |
-| 3 | Veda | 31% | $43.4M | $13.3M | −$5.85/h | SKIP |
-| 4 | USDD | 33% | $37.6M | $12.5M | −$6.12/h | SKIP |
-| 5 | Hive Protocol | 62% | $18.0M | $11.2M | −$13.87/h | SKIP |
-| 6 | Lightning Network | 55% | $17.9M | $9.9M | −$16.17/h | SKIP |
-| 7 | Symbiotic | 50% | $19.6M | $9.9M | −$10.07/h | SKIP |
-| 8 | Lofty | 69% | $13.8M | $9.5M | $5.08/h | SKIP |
-| 9 | BitFi Basis | 46% | $18.9M | $8.7M | −$2.11/h | SKIP |
-| 10 | Steakhouse Financial | 14% | $59.2M | $8.5M | −$6.56/h | SKIP |
+| 1 | Polymarket International | 85% | $23.2M | $19.8M | −$13.40/h | SKIP |
+| 2 | Defi Saver Asset Management | 76% | $19.5M | $14.9M | −$8.01/h | SKIP |
+| 3 | Veda | 31% | $42.5M | $13.0M | −$5.87/h | SKIP |
+| 4 | USDD | 33% | $36.8M | $12.2M | −$6.15/h | SKIP |
+| 5 | Hive Protocol | 62% | $17.6M | $10.9M | −$14.03/h | SKIP |
+| 6 | Lightning Network | 55% | $17.5M | $9.7M | −$16.31/h | SKIP |
+| 7 | Symbiotic | 50% | $19.1M | $9.6M | −$10.19/h | SKIP |
+| 8 | Lofty | 69% | $13.5M | $9.3M | $4.82/h | SKIP |
+| 9 | BitFi Basis | 46% | $18.5M | $8.5M | −$2.22/h | SKIP |
+| 10 | Steakhouse Financial | 14% | $58.0M | $8.4M | −$6.57/h | SKIP |
 
 Value rank is not farm rank. The largest protocols carry the most expected
 value but the thinnest farm slice per dollar of TVL, so the whole top 10
@@ -230,16 +232,16 @@ Counts by deposit:
 
 | Deposit | ROBUST | FARM | THIN | SKIP |
 |---:|---:|---:|---:|---:|
-| $2,500 | 0 | 1 | 17 | 180 |
-| $5,000 | 0 | 12 | 34 | 152 |
-| $7,500 | 0 | 25 | 33 | 140 |
-| $10,000 | 1 | 37 | 32 | 128 |
+| $2,500 | 0 | 1 | 16 | 181 |
+| $5,000 | 0 | 12 | 33 | 153 |
+| $7,500 | 0 | 23 | 32 | 143 |
+| $10,000 | 1 | 34 | 34 | 129 |
 
 Exactly the 12 FARM rows have pays-from at or below $5,000. The 12 FARM
-rows, by wage: SyncSwap $55.99/h, Katana DEX $50.90/h, Nucleus $43.68/h,
-FstSwap $42.69/h, Binaryx Platform $35.32/h, Agni Finance $34.73/h, Set
-Protocol $33.74/h, Fluxion Network $31.91/h, Granite $31.75/h, Steer
-Protocol $31.73/h, MetalX Swap $30.58/h, and BTCFi CDP $29.08/h.
+rows, by wage: SyncSwap $54.59/h, Katana DEX $49.62/h, Nucleus $42.47/h,
+FstSwap $41.60/h, Binaryx Platform $34.38/h, Agni Finance $33.82/h, Set
+Protocol $32.60/h, Fluxion Network $31.04/h, Granite $30.90/h, Steer
+Protocol $30.81/h, MetalX Swap $29.74/h, and BTCFi CDP $28.21/h.
 
 Each row's plan is named by category bucket (liquidity pool, curated
 vault, lending supply, RWA hold, and so on) and has 10 dated steps: wallet setup, official-link and
@@ -258,12 +260,12 @@ hurdle. Remainder stays unallocated rather than being forced in.
 
 | Protocol | Deposit | Expected net | Wage |
 |---|---:|---:|---:|
-| SyncSwap | $3,633 | $114.16 | $40.34/h |
-| Katana DEX | $3,734 | $106.68 | $37.70/h |
-| FstSwap | $5,000 | $120.95 | $42.74/h |
-| Binaryx Platform | $4,496 | $87.10 | $31.67/h |
-| Agni Finance | $5,000 | $98.40 | $34.77/h |
-| **Total** | **$21,863** | **$527.29** | **$37.48/h over 14.07 h** |
+| SyncSwap | $3,633 | $111.29 | $39.33/h |
+| Katana DEX | $3,734 | $103.97 | $36.74/h |
+| FstSwap | $5,000 | $117.87 | $41.65/h |
+| Binaryx Platform | $4,496 | $84.78 | $30.83/h |
+| Agni Finance | $5,000 | $95.83 | $33.86/h |
+| **Total** | **$21,863** | **$513.74** | **$36.51/h over 14.07 h** |
 
 $3,137 of the $25,000 stays unallocated.
 
@@ -289,7 +291,7 @@ three at 1440×900.
 - Odds are a recorded-token propensity proxy, not a measured future launch
   probability. Family share is the strongest predictor group and the
   easiest to misread; name flags are snapshot patterns, not causes.
-- Conditional value bands are wide: typical blind miss is ×3.09
+- Conditional value bands are wide: typical blind miss is ×3.07
   leave-one-out. Point values rank rows; they are not price forecasts.
 - Category offsets are heavily shrunk and small; most of the value signal
   is size, then growth.

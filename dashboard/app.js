@@ -1,4 +1,4 @@
-// Token Radar dashboard (radar-9). Reads window.RADAR beside this page; no
+// Token Radar dashboard (radar-10). Reads window.RADAR beside this page; no
 // network. Evidence-first cover; what-if repricing matches the server formula.
 (function(){'use strict';
 var D=window.RADAR,app=document.getElementById('main'),live=document.getElementById('live'),dlg=document.getElementById('dlg');
@@ -79,7 +79,7 @@ function cover(){var V=D.validation,O=D.odds,A=D.accounting,c=counts(),R=D.farm_
  var routeRows=R.rows.map(function(r){return'<tr><td><b>'+esc(r.name)+'</b></td><td class="num">'+'$'+r.deposit_usd.toLocaleString('en-US')+'</td><td class="num">'+usd2(r.expected_net_usd)+'</td><td class="num">'+usd2(r.net_per_hour_usd)+'/h</td></tr>';}).join('');
  var aside=D.set_aside_top.slice(0,5).map(function(r){return'<li><b>'+esc(r.name)+'</b> '+usd(r.tvl_usd)+' — '+esc(r.reason)+'</li>';}).join('');
  var placebo=O.ablation[O.ablation.length-1];
- var never=D.rows.filter(function(r){return r.farm.sizes[1].verdict==='SKIP';}).slice(0,4).map(function(r){return r.name+' '+usd2(r.farm.sizes[1].net_per_hour_usd)+'/h';}).join(' · ');
+ var never=D.rows.filter(function(r){return r.farm.sizes[1].verdict==='SKIP';}).slice(0,3).map(function(r){return r.name+' '+usd2(r.farm.sizes[1].net_per_hour_usd)+'/h';}).join(' · ');
  var calibMax=Math.max.apply(null,O.calibration.map(function(c){return Math.abs(c.predicted_pct-c.actual_pct);}));
  var checks=[A.ranked+' ranked + '+A.traded+' traded + '+A.set_aside+' set aside = '+A.total,
   'watchlist '+A.watchlist+'/'+A.watchlist+' covered; ranks monotone',
@@ -107,7 +107,7 @@ function cover(){var V=D.validation,O=D.odds,A=D.accounting,c=counts(),R=D.farm_
  +'<p class="note">Outcome: records a token in the snapshot, used as the launch-odds proxy. Category/family aggregates are train-only in every fold. Cohort walk-forward Brier: '+O.walk_forward.map(function(w){return w.brier.toFixed(3);}).join(' / ')+' vs buckets '+O.walk_forward.map(function(w){return w.bucket_brier.toFixed(3);}).join(' / ')+'.</p></section></div>'
  +'<div class="cover-bottom"><section class="panel"><h2>$25,000 farm route</h2><p class="sub">Caps: $5,000 and 0.05% of TVL per row. '+'$'+R.unallocated_usd.toLocaleString('en-US')+' stays unallocated — the next capped ticket fails the wage hurdle.</p>'
  +'<table><thead><tr><th>Protocol</th><th class="num">Deposit</th><th class="num">Exp. net</th><th class="num">Wage</th></tr></thead><tbody>'+routeRows+'</tbody></table>'
- +'<p class="note"><b>Total:</b> $'+R.allocated_usd.toLocaleString('en-US')+' deployed · expected net '+usd2(R.expected_net_usd)+' · '+R.hours+' h · '+usd2(R.net_per_hour_usd)+'/h.</p></section>'
+ +'<p class="note"><b>Total:</b> $'+R.allocated_usd.toLocaleString('en-US')+' deployed · expected net '+usd2(R.expected_net_usd)+' · '+R.hours+' h · '+usd2(R.net_per_hour_usd)+'/h. Share sensitivity at $5K: '+[0.05,0.1].map(function(sh){return (sh*100)+'%→'+D.rows.filter(function(r){var v=price(r,5000,sh,0.05).verdict;return v==='FARM'||v==='ROBUST';}).length+' clear';}).join(' · ')+'.</p></section>'
  +'<section class="panel"><h2>Never ranked: largest set-asides</h2><p class="sub">144 pre-token protocols fail the watchlist rule; the biggest are named, not hidden in a count.</p><ul class="tight">'+aside+'</ul>'
  +'<p class="note">Reasons: '+D.set_aside_reasons.map(function(x){return esc(x.reason)+' '+x.n;}).join(' · ')+'.</p></section>'
  +'<section class="panel"><h2>Self-checks</h2><ul class="checks">'+checks.map(function(x){return'<li>'+esc(x)+'</li>';}).join('')+'</ul>'
