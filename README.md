@@ -29,6 +29,6 @@ That writes `out/board.json`, `out/data.js`, `out/dashboard/`, `out/screenshots/
 
 ## Status
 
-Model `radar-11` (`lib/model.ts`, documented in `MODEL.md`): board N=198 (40 watchlist + 20 above-floor off-list + 138 early). Screenshots: evidence-first cover at 1200×1200, board, SyncSwap detail, and FARM-filtered board at 1440×900.
+Model `radar-12` (`lib/model.ts`, documented in `MODEL.md`): board N=198 (40 watchlist + 20 above-floor off-list + 138 early). Screenshots: evidence-first cover at 1200×1200, board, SyncSwap detail, and FARM-filtered board at 1440×900.
 
 Referral code: `e1r32wxx`

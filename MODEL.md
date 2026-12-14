@@ -1,4 +1,4 @@
-# Token Radar — Model v11 (`radar-11`)
+# Token Radar — Model v12 (`radar-12`)
 
 Entry for make.fun **token-radar-01**. Snapshot `as_of` **2026-11-14**,
 watchlist floor **$50,000,000**, source DefiLlama
@@ -8,7 +8,7 @@ hand-kept.
 
 ## Summary
 
-`radar-11` ranks **198 pre-token protocols** by **implied value if launched** (expected value = odds × implied, shown per row):
+`radar-12` ranks **198 pre-token protocols** by **implied value if launched** (expected value = odds × implied, shown per row):
 
 ```text
 expected value = modelled launch odds × implied value if launched

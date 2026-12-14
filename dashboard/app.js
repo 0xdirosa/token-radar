@@ -1,4 +1,4 @@
-// Token Radar dashboard (radar-11). Reads window.RADAR beside this page; no
+// Token Radar dashboard (radar-12). Reads window.RADAR beside this page; no
 // network. Evidence-first cover; what-if repricing matches the server formula.
 (function(){'use strict';
 var D=window.RADAR,app=document.getElementById('main'),live=document.getElementById('live'),dlg=document.getElementById('dlg');
@@ -90,9 +90,9 @@ function cover(){var V=D.validation,O=D.odds,A=D.accounting,c=counts(),R=D.farm_
   'never farm at $5K: '+never,
   'row 1 implied '+usd(D.rows[0].implied_value_usd)+' = if-launched value; expected '+usd(D.rows[0].expected_value_usd)];
  return'<section class="lede compact"><h1>198 pre-token protocols, ranked by implied launch value</h1>'
- +'<p>Conditional value from a Huber log-log curve on '+V.fit_peers+' traded peers; launch odds from a fitted logistic model, not age buckets. Rank = implied value if launched; odds and expected value shown per row. Farm verdicts must clear a <b>$25/hour wage hurdle</b> after gas and 12-week carry — only <b>'+worth+' of 198</b> do at $5,000.</p></section>'
+ +'<p>Conditional value from a Huber log-log curve on '+V.fit_peers+' traded peers; launch odds from a fitted logistic model, not age buckets. Rank = implied value if launched; odds and expected value shown per row. Integrity flags tag kin-linked, own-chain and off-list rows. Farm verdicts must clear a <b>$25/hour wage hurdle</b> after gas and 12-week carry — only <b>'+worth+' of 198</b> do at $5,000.</p></section>'
  +'<div class="stats">'
- +'<div class="stat"><span>Walk-forward miss</span><b>×'+V.walk_forward.mean_median_miss_x+'</b><small>flat ×'+V.flat.walk_forward_mean_median_miss_x+'</small></div>'
+ +'<div class="stat"><span>WF miss, clean comps</span><b>×'+V.sensitivity[0].wf_mean_miss_x+'</b><small>all 105 peers ×'+V.walk_forward.mean_median_miss_x+' · flat ×'+V.flat.walk_forward_mean_median_miss_x+'</small></div>'
  +'<div class="stat"><span>Leave-one-out miss</span><b>×'+V.loo.median_miss_x+'</b><small>'+V.loo.within_3x_pct+'% within 3×</small></div>'
  +'<div class="stat"><span>Odds Brier / AUC</span><b>'+O.cross_validation.brier.toFixed(3)+' / '+O.cross_validation.auc.toFixed(3)+'</b><small>5×10-fold CV, n=758</small></div>'
  +'<div class="stat"><span>Accounting</span><b>758 / 758</b><small>198 + 416 + 144</small></div>'

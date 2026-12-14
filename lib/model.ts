@@ -1,6 +1,6 @@
-// Token Radar — value model `radar-11` and farm plans (MODEL.md, MODEL v11).
+// Token Radar — value model `radar-12` and farm plans (MODEL.md, MODEL v12).
 //
-// radar-11 keeps the radar-4..7 conditional value fit untouched (same curve,
+// radar-12 keeps the radar-4..7 conditional value fit untouched (same curve,
 // k=100 offsets, growth term, sibling haircut — LOO x3.09 / WF x2.40) and
 // replaces the six age-bucket launch odds with a fitted logistic model of
 // whether a snapshot protocol records a token. The board remains ordered by
@@ -105,7 +105,7 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-/** The `radar-11` assumptions. Fitted numbers (curve, offsets, odds
+/** The `radar-12` assumptions. Fitted numbers (curve, offsets, odds
  *  coefficients) are computed from the snapshot at run time, not here. */
 export interface ModelConstants {
   fit_method: string;
@@ -160,7 +160,7 @@ export const MODEL: ModelConstants = {
   bootstrap_seed: 20261117,
 };
 
-export const MODEL_VERSION = 'radar-11';
+export const MODEL_VERSION = 'radar-12';
 
 /** Live-token protocols the dashboard's Live view carries, by market cap. */
 export const LIVE_ROWS = 24;
@@ -1802,7 +1802,7 @@ export function joinStep(step: FarmStep): string {
 /* ------------------------------------------------------------------ */
 
 /** 200 bootstrap refits of the final model; each row's rank range is its
- *  lowest and highest rank across the refits. Ranks are the radar-11 ranks
+ *  lowest and highest rank across the refits. Ranks are the radar-12 ranks
  *  (expected value, odds x implied), not the conditional-implied ranks.
  *  The value band is NOT from the bootstrap — refit-only bands are far
  *  narrower than the blind residuals, so the band comes from the LOO
